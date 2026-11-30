@@ -1,0 +1,28 @@
+name: Check official question catalogue
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and fingerprint current catalogue
+        run: node scripts/import-questions.mjs
+      - name: Commit source manifest only when changed
+        run: |
+          if ! git diff --quiet -- data/source-manifest.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/source-manifest.json
+            git commit -m "chore(data): update official catalogue source manifest"
+            git push
+          else
+            echo "No catalogue source changes detected."
+          fi
