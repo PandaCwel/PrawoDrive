@@ -136,7 +136,11 @@ for row_number, row in enumerate(iterator, start=2):
         reject(row_number, "duplicate question number " + number, row)
         continue
     group_raw = clean(cell(row, header_index.get("Zakres struktury"))).upper()
-    if group_raw not in {"PODSTAWOWY", "SPECJALISTYCZNY"}:
+    if group_raw == "PODSTAWOWY":
+        group = "basic"
+    elif group_raw.startswith("SPEC"):
+        group = "specialist"
+    else:
         reject(row_number, "unknown question group " + group_raw, row)
         continue
     correct_code = clean(cell(row, header_index.get("Poprawna odp"))).upper()
@@ -145,24 +149,19 @@ for row_number, row in enumerate(iterator, start=2):
         ("B", clean(cell(row, header_index.get("Odpowiedź B")))),
         ("C", clean(cell(row, header_index.get("Odpowiedź C")))),
     ]
-    if group_raw == "PODSTAWOWY":
-        answer_labels, answers = ["T", "N"], ["Tak", "Nie"]
-        if correct_code not in {"T", "N"}:
-            reject(row_number, "invalid basic answer code " + correct_code, row)
-            continue
+    if correct_code in {"T", "N"}:
+        answer_labels, answers = ["TAK", "NIE"], ["Tak", "Nie"]
         correct_index = 0 if correct_code == "T" else 1
-        group = "basic"
     else:
         answer_labels = [label for label, value in answer_values if value]
         answers = [value for label, value in answer_values if value]
         if correct_code not in answer_labels:
-            reject(row_number, "correct answer missing from specialist options", row)
+            reject(row_number, "correct answer missing from answer options", row)
             continue
         correct_index = answer_labels.index(correct_code)
         if len(answers) < 2:
-            reject(row_number, "too few specialist answer options", row)
+            reject(row_number, "too few answer options", row)
             continue
-        group = "specialist"
     try:
         points = int(float(clean(cell(row, header_index.get("Liczba punktów")))))
     except (TypeError, ValueError):
@@ -194,7 +193,7 @@ for row_number, row in enumerate(iterator, start=2):
         "points": points,
         "prompt": prompt,
         "answers": answers,
-        "answerLabels": (["TAK", "NIE"] if group == "basic" and correct_code in {"T", "N"} else answer_labels),
+        "answerLabels": answer_labels,
         "correct": correct_index,
         "correctLabel": correct_code,
         "media": clean(cell(row, header_index.get("Media"))) or None,
