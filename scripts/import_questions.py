@@ -27,6 +27,8 @@ PUBLIC_DATA = ROOT / "public" / "data"
 MANIFEST = DATA / "source-manifest.json"
 INSPECTION = DATA / "workbook-inspection.json"
 QUESTIONS = PUBLIC_DATA / "questions.json"
+EXPLANATIONS = DATA / "explanations.json"
+PUBLIC_EXPLANATIONS = PUBLIC_DATA / "explanations.json"
 UA = "PrawoDrive educational catalogue importer"
 
 
@@ -117,6 +119,11 @@ missing = [name for name in required if name not in header_index]
 if missing:
     raise SystemExit("Workbook layout changed; missing required columns: " + ", ".join(missing))
 
+editorial_data = json.loads(EXPLANATIONS.read_text(encoding="utf-8")) if EXPLANATIONS.exists() else {"explanations": {}}
+editorial = editorial_data.get("explanations", {})
+if not isinstance(editorial, dict):
+    raise SystemExit("data/explanations.json must contain an object named explanations.")
+
 questions = []
 seen_ids = set()
 invalid = []
@@ -185,6 +192,11 @@ for row_number, row in enumerate(iterator, start=2):
                 "answers": translated_answers if any(translated_answers) else None
             }
 
+    editorial_entry = editorial.get(number, {})
+    if editorial_entry.get("status") == "verified" and not all(editorial_entry.get(key) for key in ("explanation", "legalBasis", "sourceUrl", "verifiedAt")):
+        reject(row_number, "verified explanation is missing explanation/legalBasis/sourceUrl/verifiedAt", row)
+        continue
+
     questions.append({
         "id": number,
         "group": group,
@@ -198,9 +210,11 @@ for row_number, row in enumerate(iterator, start=2):
         "correctLabel": correct_code,
         "media": clean(cell(row, header_index.get("Media"))) or None,
         "translations": translations,
-        "explanation": None,
-        "legalBasis": None,
-        "explanationStatus": "needs-editorial-review",
+        "explanation": editorial_entry.get("explanation"),
+        "legalBasis": editorial_entry.get("legalBasis"),
+        "explanationStatus": editorial_entry.get("status", "needs-editorial-review"),
+        "explanationSourceUrl": editorial_entry.get("sourceUrl"),
+        "explanationVerifiedAt": editorial_entry.get("verifiedAt"),
         "sourceRow": row_number
     })
     seen_ids.add(number)
@@ -236,10 +250,12 @@ metadata = {
     "basicCount": sum(1 for question in questions if question["group"] == "basic"),
     "specialistCount": sum(1 for question in questions if question["group"] == "specialist"),
     "categoryBCount": sum(1 for question in questions if "B" in question["categoryCodes"]),
+    "verifiedExplanationCount": sum(1 for question in questions if question["explanationStatus"] == "verified"),
     "mediaPolicy": "Media filenames are references only; audiovisual files are not redistributed by this importer."
 }
 dataset = {"metadata": metadata, "questions": questions}
 QUESTIONS.write_text(json.dumps(dataset, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+PUBLIC_EXPLANATIONS.write_text(json.dumps({"schemaVersion": 1, "lastReviewed": editorial_data.get("lastReviewed"), "explanations": editorial}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 manifest = {
     **metadata,
