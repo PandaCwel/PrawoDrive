@@ -31,10 +31,10 @@ jobs:
           if-no-files-found: error
       - name: Commit source manifest only when changed
         run: |
-          if ! git diff --quiet -- data/source-manifest.json; then
+          if ! git diff --quiet -- data/source-manifest.json public/data/questions.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/source-manifest.json
+            git add data/source-manifest.json public/data/questions.json
             git commit -m "chore(data): update official catalogue source manifest"
             git push
           else
