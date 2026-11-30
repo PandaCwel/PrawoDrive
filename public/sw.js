@@ -1,16 +1,25 @@
-const CACHE_NAME = "prawodrive-shell-v1";
+const CACHE_NAME = "prawodrive-shell-v2";
 const scopeUrl = self.registration.scope;
 const PRECACHE = [
   scopeUrl,
   new URL("offline.html", scopeUrl).toString(),
   new URL("manifest.webmanifest", scopeUrl).toString(),
+  new URL("icon.svg", scopeUrl).toString(),
   new URL("data/questions.json", scopeUrl).toString()
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then(async (cache) => {
+        await cache.addAll(PRECACHE);
+        const shell = await cache.match(scopeUrl);
+        if (shell) {
+          const html = await shell.text();
+          const assets = Array.from(html.matchAll(/(?:src|href)=["']([^"']*\\/_next\\/static\\/[^"']+)["']/g), (match) => new URL(match[1], scopeUrl).toString());
+          await Promise.all(assets.map((asset) => cache.add(asset).catch(() => undefined)));
+        }
+      })
       .then(() => self.skipWaiting())
   );
 });
