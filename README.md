@@ -2,27 +2,31 @@
 
 **Open-source platform for preparing for the Polish driving theory exam.**
 
-PrawoDrive brings together a question bank, guided learning, realistic mock exams, explanations, progress analytics and community features in one responsive application.
+PrawoDrive is a responsive learning app with practice questions, answer explanations, exam-style sessions, progress tracking and optional cloud accounts.
 
-> **Data notice:** The repository contains application code and an importer, not a copied dump of official exam questions or media. Official question-bank assets are subject to their own rights and redistribution terms. The importer is designed to fetch and validate the currently published source before importing it.
+## Current implementation status
 
-## Planned features
+- [x] Responsive dashboard for mobile, tablet and desktop
+- [x] Practice flow with immediate answer feedback and authored explanations
+- [x] Practice results and local progress history
+- [x] Supabase Auth integration (email registration/login) when credentials are configured
+- [x] PostgreSQL schema with row-level security for profiles, questions and attempts
+- [x] Scheduled source-workbook download and XLSX structure inspection
+- [ ] Verified mapping of the Ministry workbook into the live question database
+- [ ] Full official question/media catalogue and media player
+- [ ] Exact 32-question / 25-minute official exam simulation
+- [ ] Cross-device attempt synchronisation and community leaderboard
+- [ ] Production deployment and end-to-end testing
 
-- Responsive dashboard for phones, tablets and desktops
-- Account registration, login and password recovery (Supabase Auth)
-- Practice mode with explanations and review of mistakes
-- Exam simulation: 20 basic + 12 specialist questions, 25 minutes, pass threshold 68/74
-- Progress statistics, topic breakdown and learning streaks
-- Question-bank version tracking and automatic update workflow
-- Community leaderboard with privacy-conscious public profiles
-- Polish-first interface and accessible keyboard navigation
+**Important:** The current UI includes five clearly labelled original demonstration questions. It is not yet the official exam database and its demo session is not a full official-length mock exam. Do not use the demo score as a prediction of your WORD result.
 
 ## Stack
 
-- Next.js App Router + React + TypeScript
-- CSS design system (no heavy UI framework)
-- Supabase Auth + PostgreSQL (optional; local demo works without credentials)
-- GitHub Actions for scheduled source checks and import validation
+- Next.js App Router, React 19 and TypeScript
+- Responsive custom CSS + Lucide icons
+- Supabase Auth + PostgreSQL with RLS (optional)
+- GitHub Actions scheduled source checks
+- SheetJS/XLSX for inspecting the official workbook
 
 ## Run locally
 
@@ -32,27 +36,34 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. Without Supabase credentials the app runs in demo mode and stores practice progress locally in the browser. Demo mode is not a production authentication system.
+Open http://localhost:3000. Without Supabase credentials the app runs in demo mode and stores progress in this browser only.
 
-## Supabase setup
+## Enable real accounts
 
 1. Create a Supabase project.
 2. Run [supabase/schema.sql](supabase/schema.sql) in the SQL editor.
-3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`.
 4. Enable email authentication in Supabase.
+5. Configure the allowed redirect URLs in Supabase Auth.
 
-Never put a service-role key in browser code.
+The service-role key must never be exposed in client code. Account authentication is implemented; syncing learning attempts to the cloud and public leaderboard are still on the roadmap.
 
-## Official question bank
+## Official question catalogue and automatic checks
 
-The source of truth must be the current publication from the Polish Ministry of Infrastructure. The scheduled workflow checks the configured source page, records source/version metadata and runs importer validation. It must not silently overwrite a known-good dataset when the source format changes or validation fails.
+The Ministry's public page links to the candidate question catalogue and separate multimedia archives:
 
-Question explanations authored by PrawoDrive are editorial learning aids and are kept separate from official question wording and answers. Each explanation should cite a legal basis and its verification date.
+https://www.gov.pl/web/infrastruktura/prawo-jazdy
 
-## Project status
+The current workbook URL is configured in `scripts/import-questions.mjs`. The weekly GitHub Action downloads the workbook, fingerprints it and inspects sheet names/rows. It records source metadata and an inspection sample; it does **not yet publish a new question set**. This deliberate fail-closed approach prevents an unexpected spreadsheet layout from corrupting the live database. The next step is to review `data/workbook-inspection.json`, implement a verified column mapping and add validation for question IDs, answers, points and media references.
 
-The first application scaffold is being built. The demo experience is usable without external services; production accounts, a verified official-data adapter and deployment configuration require environment setup.
+### Media and licensing
+
+The Ministry page distinguishes text from audiovisual materials: it states CC BY-SA 4.0 for text materials (excluding audiovisual materials) and CC BY-NC-ND 4.0 for audiovisual materials unless otherwise indicated. For that reason this repository does not mirror the photo/video archives. Read [NOTICE.md](NOTICE.md) and verify asset-specific terms before reuse.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please do not add invented questions labelled as official or upload Ministry media without checking its licence.
 
 ## License
 
-Application code: MIT. This license does not grant rights to third-party question text, photographs, videos, logos or other official media. See [NOTICE.md](NOTICE.md).
+PrawoDrive application code: MIT. Third-party question text and media are subject to their own terms; see [NOTICE.md](NOTICE.md).
