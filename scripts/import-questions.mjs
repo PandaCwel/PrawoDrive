@@ -13,7 +13,7 @@ if (!pageResponse.ok) throw new Error("Ministry page check failed: HTTP " + page
 const pageHtml = await pageResponse.text();
 
 // The attachment URL is a GUID, so locate it through the visible catalogue filename.
-const anchor = pageHtml.match(/<a\b(?=[^>]*href=["']([^"']+)["'])[^>]*>[\s\S]*?KATALOG[\s\S]*?\.xlsx[\s\S]*?<\/a>/i);
+const anchor = pageHtml.match(/<a\b[^>]*href=["']([^"']+)["'][^>]*>(?:(?!<\/a>)[\s\S])*?KATALOG(?:(?!<\/a>)[\s\S])*?\.xlsx(?:(?!<\/a>)[\s\S])*?<\/a>/i);
 const sourceUrl = process.env.PRAWO_SOURCE_URL || (anchor?.[1] ? new URL(anchor[1], sourcePage).toString() : "");
 if (!sourceUrl) throw new Error("Could not find the current XLSX catalogue link on the Ministry page; refusing to use a stale URL.");
 const label = anchor?.[0] || "";
