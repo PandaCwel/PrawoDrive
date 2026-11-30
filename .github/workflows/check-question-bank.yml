@@ -1,5 +1,10 @@
 name: Check official question catalogue
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/import-questions.mjs'
+      - '.github/workflows/check-question-bank.yml'
   schedule:
     - cron: "17 5 * * 1"
   workflow_dispatch:
