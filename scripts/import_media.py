@@ -43,6 +43,8 @@ def main() -> None:
                 found.add(target_name.lower())
 
     missing = sorted(name for key, name in wanted.items() if key not in found)
+    attribution = """PrawoDrive — attribution for official question media\n\nSource: Ministerstwo Infrastruktury, https://www.gov.pl/web/infrastruktura/prawo-jazdy\nThe audiovisual materials published on Gov.pl are generally offered under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0), unless a different licence is stated for an individual asset.\nLicence: https://creativecommons.org/licenses/by-nc-nd/4.0/\nFiles are redistributed as unmodified originals. No conversion, editing or other adaptations are made.\nThis app is an independent educational project and is not endorsed by the Ministry.\n\nBefore redistributing any individual file, check whether its page or metadata states a different rights holder or licence.\n"""
+    (OUTPUT / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
     print(f"Extracted {len(found)} of {len(wanted)} referenced media files to {OUTPUT}")
     if missing:
         print(f"Missing files: {len(missing)} (the Ministry may split files across additional archive versions)")
