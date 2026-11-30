@@ -6,8 +6,16 @@
 import { createHash } from "node:crypto";
 import { writeFile, mkdir, readFile } from "node:fs/promises";
 import * as XLSX from "xlsx";
-const sourceUrl = process.env.PRAWO_SOURCE_URL || "https://www.gov.pl/attachment/a5c6c329-28a5-4274-a1a8-e2813f0a51bd";
-const version = process.env.PRAWO_SOURCE_VERSION || "07/2026";
+const sourcePage = "https://www.gov.pl/web/infrastruktura/prawo-jazdy";
+const pageResponse = await fetch(sourcePage, { headers: { "user-agent": "PrawoDrive open-source educational importer" } });
+if (!pageResponse.ok) throw new Error(`Ministry page check failed: HTTP ${pageResponse.status}`);
+const pageHtml = await pageResponse.text();
+const workbookLink = [...pageHtml.matchAll(/href=["']([^"']+\.xlsx(?:\?[^"']*)?)["']/gi)].map(m => m[1]).find(href => /KATALOG|katalog/i.test(decodeURIComponent(href)));
+if (!workbookLink && !process.env.PRAWO_SOURCE_URL) throw new Error("Could not locate the current XLSX catalogue link on the Ministry page. Refusing to use a stale hard-coded file.");
+const sourceUrl = process.env.PRAWO_SOURCE_URL || new URL(workbookLink, sourcePage).toString();
+const filename = decodeURIComponent(sourceUrl.split("/").pop() || "");
+const versionMatch = filename.match(/(\d{6})/);
+const version = process.env.PRAWO_SOURCE_VERSION || (versionMatch ? `${versionMatch[1].slice(0,2)}/${versionMatch[1].slice(2)}` : filename || "unknown");
 const out = new URL("../data/source-manifest.json", import.meta.url);
 const inspectionOut = new URL("../data/workbook-inspection.json", import.meta.url);
 const response = await fetch(sourceUrl, { headers: { "user-agent": "PrawoDrive open-source educational importer" } });
