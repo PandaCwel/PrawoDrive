@@ -185,6 +185,7 @@ for row_number, row in enumerate(iterator, start=2):
     questions.append({
         "id": number,
         "group": group,
+        "category": ", ".join(categories),
         "categoryCodes": categories,
         "points": points,
         "prompt": prompt,
