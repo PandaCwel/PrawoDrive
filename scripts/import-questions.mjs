@@ -1,30 +1,54 @@
 /**
- * Official catalogue adapter. The government workbook is published at the URL below.
- * This script deliberately fails closed until its workbook structure is mapped and tested.
- * Never publish raw multimedia in this repository: link to the source assets instead.
+ * Fetch and inspect the latest official candidate question workbook.
+ * Fails closed: this does not publish question data until the workbook mapping is reviewed.
+ * Government multimedia is linked, not mirrored, because its licence differs from text.
  */
 import { createHash } from "node:crypto";
-import { writeFile, mkdir, readFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import * as XLSX from "xlsx";
+
 const sourcePage = "https://www.gov.pl/web/infrastruktura/prawo-jazdy";
-const pageResponse = await fetch(sourcePage, { headers: { "user-agent": "PrawoDrive open-source educational importer" } });
-if (!pageResponse.ok) throw new Error(`Ministry page check failed: HTTP ${pageResponse.status}`);
+const pageResponse = await fetch(sourcePage, { headers: { "user-agent": "PrawoDrive educational catalogue checker" } });
+if (!pageResponse.ok) throw new Error("Ministry page check failed: HTTP " + pageResponse.status);
 const pageHtml = await pageResponse.text();
-const workbookLink = [...pageHtml.matchAll(/href=["']([^"']+\.xlsx(?:\?[^"']*)?)["']/gi)].map(m => m[1]).find(href => /KATALOG|katalog/i.test(decodeURIComponent(href)));
-if (!workbookLink && !process.env.PRAWO_SOURCE_URL) throw new Error("Could not locate the current XLSX catalogue link on the Ministry page. Refusing to use a stale hard-coded file.");
-const sourceUrl = process.env.PRAWO_SOURCE_URL || new URL(workbookLink, sourcePage).toString();
-const filename = decodeURIComponent(sourceUrl.split("/").pop() || "");
-const versionMatch = filename.match(/(\d{6})/);
-const version = process.env.PRAWO_SOURCE_VERSION || (versionMatch ? `${versionMatch[1].slice(0,2)}/${versionMatch[1].slice(2)}` : filename || "unknown");
-const out = new URL("../data/source-manifest.json", import.meta.url);
-const inspectionOut = new URL("../data/workbook-inspection.json", import.meta.url);
-const response = await fetch(sourceUrl, { headers: { "user-agent": "PrawoDrive open-source educational importer" } });
-if (!response.ok) throw new Error(`Source download failed: HTTP ${response.status}`);
+
+// The attachment URL is a GUID, so locate it through the visible catalogue filename.
+const anchor = pageHtml.match(/<a\b(?=[^>]*href=["']([^"']+)["'])[^>]*>[\s\S]*?KATALOG[\s\S]*?\.xlsx[\s\S]*?<\/a>/i);
+const sourceUrl = process.env.PRAWO_SOURCE_URL || (anchor?.[1] ? new URL(anchor[1], sourcePage).toString() : "");
+if (!sourceUrl) throw new Error("Could not find the current XLSX catalogue link on the Ministry page; refusing to use a stale URL.");
+const label = anchor?.[0] || "";
+const versionMatch = label.match(/(\d{6})/);
+const version = process.env.PRAWO_SOURCE_VERSION || (versionMatch ? versionMatch[1].slice(0, 2) + "/" + versionMatch[1].slice(2) : "unknown");
+
+const response = await fetch(sourceUrl, { headers: { "user-agent": "PrawoDrive educational catalogue checker" } });
+if (!response.ok) throw new Error("Catalogue download failed: HTTP " + response.status);
 const bytes = Buffer.from(await response.arrayBuffer());
 if (bytes.length < 1000) throw new Error("Downloaded catalogue is unexpectedly small; refusing import.");
 const checksum = createHash("sha256").update(bytes).digest("hex");
+const workbook = XLSX.read(bytes, { type: "buffer", cellDates: true });
+const sheets = workbook.SheetNames.map(name => {
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: null, blankrows: false });
+  return { name, rows: rows.length, sample: rows.slice(0, 5) };
+});
+
+const manifestPath = new URL("../data/source-manifest.json", import.meta.url);
+const inspectionPath = new URL("../data/workbook-inspection.json", import.meta.url);
+let previous = null;
+try { previous = JSON.parse(await readFile(manifestPath, "utf8")); } catch {}
 await mkdir(new URL("../data/", import.meta.url), { recursive: true });
-await writeFile(out, JSON.stringify({ source: "Ministerstwo Infrastruktury", sourceUrl, version, checksum, bytes: bytes.length, checkedAt: previous?.checksum === checksum ? previous.checkedAt : new Date().toISOString(), status: "downloaded-needs-schema-validation", sheets: sheets.map(s => ({ name: s.name, rows: s.rows })), note: "Workbook structure inspection only. A reviewed schema mapping and question-level validation are required before publishing imported questions." }, null, 2));
-await writeFile(inspectionOut, JSON.stringify({ source: sourceUrl, version, checksum, inspectedAt: new Date().toISOString(), sheets }, null, 2));
-console.log(`Catalogue downloaded: ${bytes.length} bytes; sha256=${checksum}`);
-console.log("Workbook sheets inspected. Review data/workbook-inspection.json and implement a verified field mapping before publishing question data.");
+const manifest = {
+  source: "Ministerstwo Infrastruktury",
+  sourcePage,
+  sourceUrl,
+  version,
+  checksum,
+  bytes: bytes.length,
+  checkedAt: previous?.checksum === checksum ? previous.checkedAt : new Date().toISOString(),
+  status: "downloaded-needs-schema-validation",
+  sheets: sheets.map(sheet => ({ name: sheet.name, rows: sheet.rows })),
+  note: "Workbook structure inspection only. A reviewed field mapping and question-level validation are required before publishing imported questions."
+};
+await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+await writeFile(inspectionPath, JSON.stringify({ sourceUrl, version, checksum, inspectedAt: new Date().toISOString(), sheets }, null, 2) + "\n");
+console.log("Catalogue checked: " + version + "; " + bytes.length + " bytes; sha256=" + checksum);
+console.log("Inspect data/workbook-inspection.json and implement a verified mapping before publishing question data.");
