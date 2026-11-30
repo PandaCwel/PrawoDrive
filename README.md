@@ -26,7 +26,7 @@ PrawoDrive is a responsive learning app with practice questions, answer explanat
 - Responsive custom CSS + Lucide icons
 - Supabase Auth + PostgreSQL with RLS (optional)
 - GitHub Actions scheduled source checks
-- SheetJS/XLSX for inspecting the official workbook
+- Python openpyxl for inspecting the official workbook
 
 ## Run locally
 
