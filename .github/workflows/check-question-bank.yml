@@ -6,6 +6,8 @@ on:
       - 'scripts/import_questions.py'
       - '.github/workflows/check-question-bank.yml'
       - 'requirements-import.txt'
+      - 'data/explanations.json'
+      - 'scripts/export_explanation_review.py'
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
@@ -32,10 +34,10 @@ jobs:
           if-no-files-found: error
       - name: Commit source manifest only when changed
         run: |
-          if ! git diff --quiet -- data/source-manifest.json public/data/questions.json; then
+          if ! git diff --quiet -- data/source-manifest.json public/data/questions.json public/data/explanations.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/source-manifest.json public/data/questions.json
+            git add data/source-manifest.json public/data/questions.json public/data/explanations.json
             git commit -m "chore(data): update official catalogue source manifest"
             git push
           else
