@@ -211,7 +211,7 @@ if len(questions) < 1000:
     raise SystemExit(f"Only {len(questions)} questions passed validation; refusing to publish an incomplete catalogue.")
 if invalid:
     DATA.mkdir(parents=True, exist_ok=True)
-    INSPECTION.write_text(json.dumps({"sourceUrl": source_url, "version": version, "invalidRows": invalid}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    INSPECTION.write_text(json.dumps({"sourceUrl": source_url, "version": version, "invalidRows": invalid}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     raise SystemExit(f"{len(invalid)} invalid catalogue rows found; refusing to publish. Details saved to data/workbook-inspection.json.")
 
 DATA.mkdir(parents=True, exist_ok=True)
