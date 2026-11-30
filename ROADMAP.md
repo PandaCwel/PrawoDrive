@@ -19,7 +19,7 @@
 ## Phase 3 — full exam experience
 - [ ] Official 20 basic + 12 category-specific question composition
 - [ ] Official point distribution (74 max / 68 pass) and 25-minute timer
-- [ ] Question media player, accessibility controls and no-backtracking exam mode
+- [ ] Question media player for separately licensed assets\n- [x] No-backtracking exam mode
 - [ ] Review incorrect answers and spaced repetition
 
 ## Phase 4 — accounts and community
