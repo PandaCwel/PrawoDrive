@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install XLSX parser
+        run: npm install --no-save xlsx
       - name: Download and fingerprint current catalogue
         run: node scripts/import-questions.mjs
       - name: Save workbook inspection report
