@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --check public/sw.js
+      - run: python -m py_compile scripts/import_questions.py scripts/import_media.py scripts/export_explanation_review.py
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
