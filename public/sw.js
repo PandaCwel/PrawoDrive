@@ -16,7 +16,7 @@ self.addEventListener("install", (event) => {
         const shell = await cache.match(scopeUrl);
         if (shell) {
           const html = await shell.text();
-          const assets = Array.from(html.matchAll(/(?:src|href)=["']([^"']*\\/_next\\/static\\/[^"']+)["']/g), (match) => new URL(match[1], scopeUrl).toString());
+          const assets = Array.from(html.matchAll(/(?:src|href)=["']([^"']*\/_next\/static\/[^"']+)["']/g), (match) => new URL(match[1], scopeUrl).toString());
           await Promise.all(assets.map((asset) => cache.add(asset).catch(() => undefined)));
         }
       })
