@@ -5,3 +5,6 @@ out
 !.env.example
 .DS_Store
 *.log
+
+# Official audiovisual files are licensed separately; keep extracted originals out of Git.
+public/media/
