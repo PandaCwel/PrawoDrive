@@ -54,7 +54,7 @@ The Ministry's public page links to the candidate question catalogue and separat
 
 https://www.gov.pl/web/infrastruktura/prawo-jazdy
 
-The daily GitHub Action reads the Ministry page, discovers the currently linked XLSX catalogue (rather than relying on a fixed attachment URL), downloads it, fingerprints it and inspects sheet names/rows. It records source metadata and an inspection sample; it does **not yet publish a new question set**. This deliberate fail-closed approach prevents an unexpected spreadsheet layout from corrupting the live database. The next step is to review `data/workbook-inspection.json`, implement a verified column mapping and add validation for question IDs, answers, points and media references.
+The daily GitHub Action reads the Ministry page, discovers the currently linked XLSX catalogue (rather than relying on a fixed attachment URL), downloads it, fingerprints it and inspects sheet names/rows. It validates the approved `katalog` worksheet, excludes the separate `W trakcie weryfikacji` sheet, and publishes `public/data/questions.json` with source attribution and a checksum. The importer fails closed on unknown columns, duplicate IDs, invalid answer keys or invalid point values. Media filenames are preserved as references; the separate audiovisual archives are not copied. The public dataset contains official questions and answers, but not official explanations.
 
 ### Media and licensing
 
