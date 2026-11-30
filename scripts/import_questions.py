@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Check the current official candidate-question workbook and inspect its sheets.
+"""Import the current official candidate-question catalogue after strict validation.
 
-This intentionally does not publish parsed questions until a reviewed schema mapping
-and question-level validation exist. It fails closed if the source cannot be found.
+Only the approved "katalog" worksheet is imported. The separate "W trakcie
+weryfikacji" worksheet is intentionally excluded. Media files are referenced by
+filename but not copied into the repository.
 """
 from __future__ import annotations
 
@@ -17,12 +18,16 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urljoin
 
+from openpyxl import load_workbook
+
 SOURCE_PAGE = "https://www.gov.pl/web/infrastruktura/prawo-jazdy"
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
+PUBLIC_DATA = ROOT / "public" / "data"
 MANIFEST = DATA / "source-manifest.json"
 INSPECTION = DATA / "workbook-inspection.json"
-UA = "PrawoDrive educational catalogue checker"
+QUESTIONS = PUBLIC_DATA / "questions.json"
+UA = "PrawoDrive educational catalogue importer"
 
 
 class CatalogueLinkParser(HTMLParser):
@@ -53,8 +58,20 @@ class CatalogueLinkParser(HTMLParser):
 
 def fetch(url: str) -> bytes:
     request = Request(url, headers={"User-Agent": UA})
-    with urlopen(request, timeout=60) as response:
+    with urlopen(request, timeout=90) as response:
         return response.read()
+
+
+def cell(row, index: int | None):
+    if index is None or index >= len(row):
+        return None
+    return row[index]
+
+
+def clean(value) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
 
 
 def json_value(value):
@@ -87,22 +104,111 @@ payload = fetch(source_url)
 if len(payload) < 1000:
     raise SystemExit("Downloaded catalogue is unexpectedly small; refusing import.")
 checksum = hashlib.sha256(payload).hexdigest()
-
-try:
-    from openpyxl import load_workbook
-except ImportError as exc:
-    raise SystemExit("Missing openpyxl. Install requirements-import.txt first.") from exc
-
 workbook = load_workbook(BytesIO(payload), read_only=True, data_only=True)
-sheets = []
-for sheet in workbook.worksheets:
-    sample = []
-    for row in sheet.iter_rows(min_row=1, max_row=5, values_only=True):
-        sample.append([json_value(cell) for cell in row])
-    sheets.append({"name": sheet.title, "rows": sheet.max_row, "columns": sheet.max_column, "sample": sample})
+
+if "katalog" not in workbook.sheetnames:
+    raise SystemExit("Expected 'katalog' worksheet was not found; refusing import.")
+sheet = workbook["katalog"]
+iterator = sheet.iter_rows(values_only=True)
+headers = [clean(value) for value in next(iterator)]
+header_index = {name: index for index, name in enumerate(headers) if name}
+required = ["Numer pytania", "Pytanie", "Poprawna odp", "Zakres struktury", "Liczba punktów", "Kategorie"]
+missing = [name for name in required if name not in header_index]
+if missing:
+    raise SystemExit("Workbook layout changed; missing required columns: " + ", ".join(missing))
+
+questions = []
+seen_ids = set()
+invalid = []
+for row_number, row in enumerate(iterator, start=2):
+    number = clean(cell(row, header_index.get("Numer pytania")))
+    prompt = clean(cell(row, header_index.get("Pytanie")))
+    if not number and not prompt:
+        continue
+    if not number or not prompt:
+        invalid.append({"row": row_number, "reason": "missing question number or text"})
+        continue
+    if number in seen_ids:
+        invalid.append({"row": row_number, "reason": "duplicate question number " + number})
+        continue
+    group_raw = clean(cell(row, header_index.get("Zakres struktury"))).upper()
+    if group_raw not in {"PODSTAWOWY", "SPECJALISTYCZNY"}:
+        invalid.append({"row": row_number, "reason": "unknown question group " + group_raw})
+        continue
+    correct_code = clean(cell(row, header_index.get("Poprawna odp"))).upper()
+    answer_values = [
+        ("A", clean(cell(row, header_index.get("Odpowiedź A")))),
+        ("B", clean(cell(row, header_index.get("Odpowiedź B")))),
+        ("C", clean(cell(row, header_index.get("Odpowiedź C")))),
+    ]
+    if group_raw == "PODSTAWOWY":
+        answer_labels, answers = ["T", "N"], ["Tak", "Nie"]
+        if correct_code not in {"T", "N"}:
+            invalid.append({"row": row_number, "reason": "invalid basic answer code " + correct_code})
+            continue
+        correct_index = 0 if correct_code == "T" else 1
+        group = "basic"
+    else:
+        answer_labels = [label for label, value in answer_values if value]
+        answers = [value for label, value in answer_values if value]
+        if correct_code not in answer_labels:
+            invalid.append({"row": row_number, "reason": "correct answer missing from specialist options"})
+            continue
+        correct_index = answer_labels.index(correct_code)
+        if len(answers) < 2:
+            invalid.append({"row": row_number, "reason": "too few specialist answer options"})
+            continue
+        group = "specialist"
+    try:
+        points = int(float(clean(cell(row, header_index.get("Liczba punktów")))))
+    except (TypeError, ValueError):
+        invalid.append({"row": row_number, "reason": "invalid points value"})
+        continue
+    if points not in {1, 2, 3}:
+        invalid.append({"row": row_number, "reason": "points outside 1..3"})
+        continue
+
+    categories = [part.strip() for part in clean(cell(row, header_index.get("Kategorie"))).split(",") if part.strip()]
+    translations = {}
+    for language, suffix in (("en", "[EN]"), ("de", "[D]"), ("uk", "[UA]")):
+        translated_prompt = clean(cell(row, header_index.get("Pytanie " + suffix)))
+        translated_answers = [
+            clean(cell(row, header_index.get("Odpowiedź " + letter + " " + suffix)))
+            for letter in ("A", "B", "C")
+        ]
+        if translated_prompt or any(translated_answers):
+            translations[language] = {
+                "prompt": translated_prompt or None,
+                "answers": translated_answers if any(translated_answers) else None
+            }
+
+    questions.append({
+        "id": number,
+        "group": group,
+        "categoryCodes": categories,
+        "points": points,
+        "prompt": prompt,
+        "answers": answers,
+        "answerLabels": answer_labels,
+        "correct": correct_index,
+        "correctLabel": correct_code,
+        "media": clean(cell(row, header_index.get("Media"))) or None,
+        "translations": translations,
+        "explanation": None,
+        "legalBasis": None,
+        "explanationStatus": "needs-editorial-review",
+        "sourceRow": row_number
+    })
+    seen_ids.add(number)
+
 workbook.close()
+if len(questions) < 1000:
+    raise SystemExit(f"Only {len(questions)} questions passed validation; refusing to publish an incomplete catalogue.")
+if invalid:
+    raise SystemExit(f"{len(invalid)} invalid catalogue rows found; refusing to publish. First issues: {invalid[:10]}")
 
 DATA.mkdir(parents=True, exist_ok=True)
+PUBLIC_DATA.mkdir(parents=True, exist_ok=True)
 previous = {}
 if MANIFEST.exists():
     try:
@@ -110,26 +216,45 @@ if MANIFEST.exists():
     except (ValueError, OSError):
         previous = {}
 
-manifest = {
+published_at = previous.get("publishedAt") if previous.get("checksum") == checksum else datetime.now().astimezone().isoformat()
+metadata = {
     "source": "Ministerstwo Infrastruktury",
     "sourcePage": SOURCE_PAGE,
     "sourceUrl": source_url,
     "version": version,
     "checksum": checksum,
+    "license": "CC BY-SA 4.0 (text catalogue; verify individual assets)",
+    "attribution": "Ministerstwo Infrastruktury — Baza pytań na prawo jazdy",
+    "publishedAt": published_at,
+    "questionCount": len(questions),
+    "basicCount": sum(1 for question in questions if question["group"] == "basic"),
+    "specialistCount": sum(1 for question in questions if question["group"] == "specialist"),
+    "categoryBCount": sum(1 for question in questions if "B" in question["categoryCodes"]),
+    "mediaPolicy": "Media filenames are references only; audiovisual files are not redistributed by this importer."
+}
+dataset = {"metadata": metadata, "questions": questions}
+QUESTIONS.write_text(json.dumps(dataset, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+manifest = {
+    **metadata,
     "bytes": len(payload),
     "checkedAt": previous.get("checkedAt") if previous.get("checksum") == checksum else datetime.now().astimezone().isoformat(),
-    "status": "downloaded-needs-schema-validation",
-    "sheets": [{"name": sheet["name"], "rows": sheet["rows"], "columns": sheet["columns"]} for sheet in sheets],
-    "note": "Workbook structure inspection only. A reviewed field mapping and question-level validation are required before publishing imported questions."
+    "status": "validated-and-published",
+    "excludedWorksheet": "W trakcie weryfikacji",
+    "invalidRows": 0
 }
 MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 INSPECTION.write_text(json.dumps({
     "sourceUrl": source_url,
     "version": version,
     "checksum": checksum,
-    "inspectedAt": datetime.now().astimezone().isoformat(),
-    "sheets": sheets
+    "sheets": workbook.sheetnames if hasattr(workbook, "sheetnames") else ["katalog"],
+    "questionCount": len(questions),
+    "categoryBCount": metadata["categoryBCount"],
+    "basicCount": metadata["basicCount"],
+    "specialistCount": metadata["specialistCount"],
+    "invalidRows": invalid
 }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-print(f"Catalogue checked: {version}; {len(payload)} bytes; sha256={checksum}")
-print("Review data/workbook-inspection.json and implement a verified mapping before publishing questions.")
+print(f"Published {len(questions)} validated questions ({metadata['categoryBCount']} for category B), catalogue {version}.")
+print("Official explanations are not present in the source workbook; explanation fields are marked for editorial review.")
