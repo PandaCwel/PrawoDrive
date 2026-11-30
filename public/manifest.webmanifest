@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "PrawoDrive — nauka teorii prawa jazdy",
+  "short_name": "PrawoDrive",
+  "description": "Ucz się do egzaminu teoretycznego na prawo jazdy. Nauka, testy próbne i statystyki także offline.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f7fb",
+  "theme_color": "#0b1020",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
