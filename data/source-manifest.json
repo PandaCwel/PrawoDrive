@@ -1,0 +1,20 @@
+{
+  "source": "Ministerstwo Infrastruktury",
+  "sourcePage": "https://www.gov.pl/web/infrastruktura/prawo-jazdy",
+  "sourceUrl": "https://www.gov.pl/attachment/a5c6c329-28a5-4274-a1a8-e2813f0a51bd",
+  "version": "07/2026",
+  "checksum": "1d569f59c48c1fb76afd95470b91062d7167305caef4f992a0ef9233dec23300",
+  "license": "CC BY-SA 4.0 (text catalogue; verify individual assets)",
+  "attribution": "Ministerstwo Infrastruktury — Baza pytań na prawo jazdy",
+  "publishedAt": "2026-11-30T20:24:36.660527+00:00",
+  "questionCount": 3518,
+  "basicCount": 2283,
+  "specialistCount": 1235,
+  "categoryBCount": 2135,
+  "mediaPolicy": "Media filenames are references only; audiovisual files are not redistributed by this importer.",
+  "bytes": 1235389,
+  "checkedAt": "2026-11-30T20:24:36.689494+00:00",
+  "status": "validated-and-published",
+  "excludedWorksheet": "W trakcie weryfikacji",
+  "invalidRows": 0
+}
