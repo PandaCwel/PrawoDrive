@@ -12,13 +12,13 @@ PrawoDrive is a responsive learning app with practice questions, answer explanat
 - [x] Supabase Auth integration (email registration/login) when credentials are configured
 - [x] PostgreSQL schema with row-level security for profiles, questions and attempts
 - [x] Scheduled source-workbook download and XLSX structure inspection
-- [ ] Verified mapping of the Ministry workbook into the live question database
-- [ ] Full official question/media catalogue and media player
-- [ ] Exact 32-question / 25-minute official exam simulation
+- [x] Verified mapping and daily import of the Ministry's official text question catalogue
+- [x] Official question wording, answers, points, categories and translations imported\n- [ ] Browser playback of the separately licensed official multimedia archive\n- [ ] Editorial explanations and legal citations for every official question
+- [x] 32-question / 25-minute category B exam flow with official point distribution and 68/74 pass threshold (when the official dataset is available)
 - [ ] Cross-device attempt synchronisation and community leaderboard
 - [ ] Production deployment and end-to-end testing
 
-**Important:** The current UI includes five clearly labelled original demonstration questions. It is not yet the official exam database and its demo session is not a full official-length mock exam. Do not use the demo score as a prediction of your WORD result.
+**Important:** The application now loads the official text catalogue from `public/data/questions.json` (version and counts are in `data/source-manifest.json`). If the dataset is unavailable, the UI falls back to five clearly labelled original demonstration questions. Official media files and authored legal explanations are not yet embedded. Do not treat demo-mode scores as a prediction of your WORD result.
 
 ## Stack
 
