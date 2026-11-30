@@ -120,20 +120,24 @@ if missing:
 questions = []
 seen_ids = set()
 invalid = []
+def reject(row_number, reason, row):
+    values = {headers[index]: json_value(value) for index, value in enumerate(row) if index < len(headers) and value is not None}
+    invalid.append({"row": row_number, "reason": reason, "values": values})
+
 for row_number, row in enumerate(iterator, start=2):
     number = clean(cell(row, header_index.get("Numer pytania")))
     prompt = clean(cell(row, header_index.get("Pytanie")))
     if not number and not prompt:
         continue
     if not number or not prompt:
-        invalid.append({"row": row_number, "reason": "missing question number or text"})
+        reject(row_number, "missing question number or text", row)
         continue
     if number in seen_ids:
-        invalid.append({"row": row_number, "reason": "duplicate question number " + number})
+        reject(row_number, "duplicate question number " + number, row)
         continue
     group_raw = clean(cell(row, header_index.get("Zakres struktury"))).upper()
     if group_raw not in {"PODSTAWOWY", "SPECJALISTYCZNY"}:
-        invalid.append({"row": row_number, "reason": "unknown question group " + group_raw})
+        reject(row_number, "unknown question group " + group_raw, row)
         continue
     correct_code = clean(cell(row, header_index.get("Poprawna odp"))).upper()
     answer_values = [
@@ -144,7 +148,7 @@ for row_number, row in enumerate(iterator, start=2):
     if group_raw == "PODSTAWOWY":
         answer_labels, answers = ["T", "N"], ["Tak", "Nie"]
         if correct_code not in {"T", "N"}:
-            invalid.append({"row": row_number, "reason": "invalid basic answer code " + correct_code})
+            reject(row_number, "invalid basic answer code " + correct_code, row)
             continue
         correct_index = 0 if correct_code == "T" else 1
         group = "basic"
@@ -152,20 +156,20 @@ for row_number, row in enumerate(iterator, start=2):
         answer_labels = [label for label, value in answer_values if value]
         answers = [value for label, value in answer_values if value]
         if correct_code not in answer_labels:
-            invalid.append({"row": row_number, "reason": "correct answer missing from specialist options"})
+            reject(row_number, "correct answer missing from specialist options", row)
             continue
         correct_index = answer_labels.index(correct_code)
         if len(answers) < 2:
-            invalid.append({"row": row_number, "reason": "too few specialist answer options"})
+            reject(row_number, "too few specialist answer options", row)
             continue
         group = "specialist"
     try:
         points = int(float(clean(cell(row, header_index.get("Liczba punktów")))))
     except (TypeError, ValueError):
-        invalid.append({"row": row_number, "reason": "invalid points value"})
+        reject(row_number, "invalid points value", row)
         continue
     if points not in {1, 2, 3}:
-        invalid.append({"row": row_number, "reason": "points outside 1..3"})
+        reject(row_number, "points outside 1..3", row)
         continue
 
     categories = [part.strip() for part in clean(cell(row, header_index.get("Kategorie"))).split(",") if part.strip()]
@@ -206,7 +210,9 @@ workbook.close()
 if len(questions) < 1000:
     raise SystemExit(f"Only {len(questions)} questions passed validation; refusing to publish an incomplete catalogue.")
 if invalid:
-    raise SystemExit(f"{len(invalid)} invalid catalogue rows found; refusing to publish. First issues: {invalid[:10]}")
+    DATA.mkdir(parents=True, exist_ok=True)
+    INSPECTION.write_text(json.dumps({"sourceUrl": source_url, "version": version, "invalidRows": invalid}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    raise SystemExit(f"{len(invalid)} invalid catalogue rows found; refusing to publish. Details saved to data/workbook-inspection.json.")
 
 DATA.mkdir(parents=True, exist_ok=True)
 PUBLIC_DATA.mkdir(parents=True, exist_ok=True)
