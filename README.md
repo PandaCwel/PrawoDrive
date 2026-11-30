@@ -7,14 +7,15 @@ PrawoDrive is a responsive learning app with practice questions, answer explanat
 ## Current implementation status
 
 - [x] Responsive dashboard for mobile, tablet and desktop
-- [x] Practice flow with immediate answer feedback and authored explanations
-- [x] Practice results and local progress history
+- [x] Practice flow with immediate answer feedback and an explanation panel
+- [x] Practice results, local history and optional cloud synchronisation
 - [x] Supabase Auth integration (email registration/login) when credentials are configured
 - [x] PostgreSQL schema with row-level security for profiles, questions and attempts
 - [x] Daily official-source discovery, validation and question-bank publishing
 - [x] Verified mapping and daily import of the Ministry's official text question catalogue
 - [x] Official question wording, answers, points, categories and translations imported
-- [ ] Browser playback of the separately licensed official multimedia archive\n- [ ] Editorial explanations and legal citations for every official question
+- [ ] Browser playback of the separately licensed official multimedia archive
+- [ ] Editorial explanations and legal citations for every official question
 - [x] 32-question / 25-minute category B exam flow with official point distribution and 68/74 pass threshold (when the official dataset is available)
 - [x] Cross-device attempt synchronisation and opt-in community leaderboard
 - [ ] Production deployment and end-to-end testing
