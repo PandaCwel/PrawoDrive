@@ -6,7 +6,7 @@ on:
       - 'scripts/import-questions.mjs'
       - '.github/workflows/check-question-bank.yml'
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "17 5 * * *"
   workflow_dispatch:
 permissions:
   contents: write
