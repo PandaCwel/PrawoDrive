@@ -84,3 +84,36 @@ create or replace function public.handle_new_user() returns trigger language plp
 begin insert into public.profiles(id,display_name) values(new.id, coalesce(new.raw_user_meta_data->>'display_name','Kierowca')); return new; end; $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
+
+
+-- Public leaderboard is opt-in. Only aggregate exam statistics are exposed; emails and IDs are never returned.
+create or replace function public.get_public_leaderboard()
+returns table (
+  display_name text,
+  username text,
+  attempts bigint,
+  avg_score numeric,
+  best_score integer
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    coalesce(p.display_name, p.username, 'Kierowca') as display_name,
+    p.username,
+    count(a.id)::bigint as attempts,
+    round(avg(a.score)::numeric, 1) as avg_score,
+    max(a.score)::integer as best_score
+  from public.profiles p
+  join public.exam_attempts a on a.user_id = p.id
+  where p.is_public = true
+    and a.mode = 'exam'
+    and a.question_count = 32
+  group by p.id, p.display_name, p.username
+  order by avg(a.score) desc, count(a.id) desc
+  limit 50;
+$$;
+
+grant execute on function public.get_public_leaderboard() to anon, authenticated;
