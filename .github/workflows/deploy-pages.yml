@@ -29,6 +29,13 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Install dependencies
         run: npm install
+      - name: Download original official media (optional)
+        if: vars.INCLUDE_OFFICIAL_MEDIA == 'true'
+        run: |
+          mkdir -p /tmp/prawodrive-media
+          curl -L --fail --retry 3 -o /tmp/prawodrive-media/media-part-1.zip https://www.gov.pl/pliki/mi/multimedia_do_pytan.zip
+          curl -L --fail --retry 3 -o /tmp/prawodrive-media/media-part-2.zip https://www.gov.pl/attachment/10d143bf-9e93-4d82-935d-48c89353d3ce
+          python scripts/import_media.py --archive /tmp/prawodrive-media/media-part-1.zip --archive /tmp/prawodrive-media/media-part-2.zip
       - name: Build static PWA
         run: npm run build
         env:
