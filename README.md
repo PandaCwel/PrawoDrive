@@ -11,11 +11,12 @@ PrawoDrive is a responsive learning app with practice questions, answer explanat
 - [x] Practice results and local progress history
 - [x] Supabase Auth integration (email registration/login) when credentials are configured
 - [x] PostgreSQL schema with row-level security for profiles, questions and attempts
-- [x] Scheduled source-workbook download and XLSX structure inspection
+- [x] Daily official-source discovery, validation and question-bank publishing
 - [x] Verified mapping and daily import of the Ministry's official text question catalogue
-- [x] Official question wording, answers, points, categories and translations imported\n- [ ] Browser playback of the separately licensed official multimedia archive\n- [ ] Editorial explanations and legal citations for every official question
+- [x] Official question wording, answers, points, categories and translations imported
+- [ ] Browser playback of the separately licensed official multimedia archive\n- [ ] Editorial explanations and legal citations for every official question
 - [x] 32-question / 25-minute category B exam flow with official point distribution and 68/74 pass threshold (when the official dataset is available)
-- [ ] Cross-device attempt synchronisation and community leaderboard
+- [x] Cross-device attempt synchronisation and opt-in community leaderboard
 - [ ] Production deployment and end-to-end testing
 
 **Important:** The application now loads the official text catalogue from `public/data/questions.json` (version and counts are in `data/source-manifest.json`). If the dataset is unavailable, the UI falls back to five clearly labelled original demonstration questions. Official media files and authored legal explanations are not yet embedded. Do not treat demo-mode scores as a prediction of your WORD result.
@@ -26,7 +27,7 @@ PrawoDrive is a responsive learning app with practice questions, answer explanat
 - Responsive custom CSS + Lucide icons
 - Supabase Auth + PostgreSQL with RLS (optional)
 - GitHub Actions scheduled source checks
-- Python openpyxl for inspecting the official workbook
+- Python openpyxl for importing and validating the official workbook
 
 ## Run locally
 
