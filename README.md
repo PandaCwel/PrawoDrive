@@ -50,7 +50,7 @@ A GitHub Actions workflow builds a static Next.js export and deploys it to GitHu
 
 1. Open repository **Settings → Pages**.
 2. Set **Build and deployment → Source** to **GitHub Actions**.
-3. Push to `main` or run **Actions → Deploy PrawoDrive to GitHub Pages → Run workflow**.
+3. Push to `main`; the `Deploy PrawoDrive to GitHub Pages` workflow starts automatically. It can also be started manually from the **Actions** tab.
 4. After the deployment job succeeds, the public site is available at:
 
    https://pandacwel.github.io/PrawoDrive/
@@ -85,7 +85,7 @@ Download the archives yourself, then run:
 python scripts/import_media.py --archive /path/to/multimedia_do_pytan.zip --archive /path/to/multimedia_part_2.zip
 ```
 
-The script extracts only files referenced by the question catalogue and preserves the originals in `public/media`. That directory is intentionally ignored by Git because the audiovisual files have separate licensing terms and can be large. To let the GitHub Pages deployment workflow fetch the original archives automatically, set the repository Actions variable `INCLUDE_OFFICIAL_MEDIA` to `true`. This increases build time and deployed site size; enable it only after confirming the non-commercial licence and attribution requirements. Otherwise host the original files on an appropriate static/object-storage host and set `NEXT_PUBLIC_MEDIA_BASE_URL` to that directory's base URL.
+The script extracts only files referenced by the question catalogue and preserves the originals in `public/media`. That directory is intentionally ignored by Git because the audiovisual files are large. The GitHub Pages deployment workflow now downloads both official Ministry ZIP archives, extracts the referenced originals, and includes them in the static site automatically. The importer adds `public/media/ATTRIBUTION.txt` beside the files. This increases build time and deployed site size.
 
 **Important mobile limitation:** the official video archive contains WMV files. iOS Safari does not natively support WMV, and many modern browsers cannot play it. PrawoDrive can display the official JPG/JPEG images and play browser-compatible video formats, but it does not transcode official WMV files because the Ministry states that audiovisual assets are generally under CC BY-NC-ND 4.0 (no derivatives). The original WMV can be downloaded/opened in a compatible player. Check the licence of each asset before publishing it.
 
@@ -93,9 +93,10 @@ The script extracts only files referenced by the question catalogue and preserve
 
 See [EXPLANATIONS.md](EXPLANATIONS.md) for the editorial schema and verification policy. The source workbook contains no explanations. Every reviewed explanation is stored by question ID in `data/explanations.json` with its exact legal basis, official source URL, verification date and status. Only entries marked `verified` are treated as verified by the importer.
 
-Generate a CSV containing every question for editorial review:
+Run the legal-register validator (also part of CI) and generate a CSV containing every question for editorial review:
 
 ```bash
+python scripts/validate_explanations.py
 python scripts/export_explanation_review.py
 ```
 
