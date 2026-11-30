@@ -15,7 +15,7 @@ jobs:
           node-version: 22
       - name: Download and fingerprint current catalogue
         run: node scripts/import-questions.mjs
-      - name: Commit source manifest only when changed
+      - name: Save workbook inspection report\n        uses: actions/upload-artifact@v4\n        with:\n          name: official-workbook-inspection\n          path: data/workbook-inspection.json\n          if-no-files-found: error\n      - name: Commit source manifest only when changed
         run: |
           if ! git diff --quiet -- data/source-manifest.json; then
             git config user.name "github-actions[bot]"
