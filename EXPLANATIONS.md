@@ -23,7 +23,22 @@ Plik `data/explanations.json` przechowuje redakcyjne uzupełnienia według ident
 }
 ```
 
-Status `verified` może być użyty dopiero po sprawdzeniu przepisu w aktualnym tekście aktu. Wpisy robocze powinny mieć status `draft` lub `needs-review`. Pytania sytuacyjne wymagające interpretacji filmu lub zdjęcia powinny być sprawdzane razem z właściwym materiałem.
+Status `verified` może być użyty dopiero po sprawdzeniu przepisu w aktualnym tekście aktu. Wpisy robocze powinny mieć status `draft` lub `needs-review`. Pytania sytuacyjne wymagające interpretacji filmu lub zdjęcia powinny być sprawdzane razem z właściwym materiałem. Nie wolno oznaczać wpisu jako zweryfikowanego tylko dlatego, że temat pytania pasuje do ogólnego artykułu — trzeba potwierdzić, że konkretny przepis uzasadnia konkretną odpowiedź.
+
+## Kontrola jakości
+
+Przed dodaniem wpisów uruchom:
+
+```bash
+python scripts/validate_explanations.py
+python scripts/export_explanation_review.py
+```
+
+Walidator dopuszcza statusy robocze, ale wpis `verified` musi mieć treść wyjaśnienia, dokładną podstawę prawną, datę weryfikacji i bezpośredni adres HTTPS do oficjalnego źródła (ISAP/ELI/gov.pl/Sejm). CI uruchamia walidator przy każdej zmianie. Licznik w aplikacji obejmuje wyłącznie wpisy ze statusem `verified`.
+
+## Zakres prac
+
+Oficjalny arkusz obejmuje 3 518 pytań i nie zawiera gotowych uzasadnień. Sam import bazy nie tworzy wyjaśnień. Wpisy trzeba opracować i sprawdzić względem aktualnego prawa; nie będziemy automatycznie przypisywać artykułów na podstawie samej kategorii ani generować pozornie pewnych cytowań. Do czasu weryfikacji aplikacja jasno oznacza brak uzasadnienia.
 
 ## Oficjalne źródła prawa
 
